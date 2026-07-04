@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DriveSense AI - Intelligent OBD-II Health Assistant</title>
+    <!-- Google Fonts: Outfit (headings/accent) and Inter (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- CSS Style File -->
+    <link rel="stylesheet" href="styles.css">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Canvas for floating micro-particles in background -->
+    <canvas id="bg-particles"></canvas>
+    
+    <!-- Deep gradient glow elements -->
+    <div class="bg-glow bg-glow-blue"></div>
+    <div class="bg-glow bg-glow-cyan"></div>
+
+    <div class="app-container">
+        <!-- SIDEBAR NAVIGATION -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon"><i data-lucide="cpu"></i></span>
+                    <div class="logo-text">
+                        <span class="brand">DriveSense</span>
+                        <span class="brand-sub">AI ENGINE</span>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-target="dashboard">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-item" data-target="agentic-ai">
+                    <i data-lucide="workflow"></i>
+                    <span>Agentic AI</span>
+                </a>
+                <a href="#" class="nav-item" data-target="trips">
+                    <i data-lucide="map"></i>
+                    <span>Trips Tracker</span>
+                </a>
+                <a href="#" class="nav-item" data-target="service">
+                    <i data-lucide="wrench"></i>
+                    <span>Service</span>
+                </a>
+                <a href="#" class="nav-item" data-target="settings">
+                    <i data-lucide="settings"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="obd-status">
+                    <div class="status-pulse-dot ok"></div>
+                    <div class="obd-status-text">
+                        <span class="status-label">OBD-II Link</span>
+                        <span class="status-val text-emerald">Connected</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="main-content">
+            <!-- TOP BAR -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <h1 id="page-title">Dashboard</h1>
+                </div>
+                <div class="topbar-right">
+                    <div class="vehicle-info-pill">
+                        <div class="car-avatar">
+                            <i data-lucide="car"></i>
+                        </div>
+                        <div class="vehicle-details">
+                            <span class="car-model">2024 Tata Nexon EV</span>
+                            <div class="vehicle-meta">
+                                <span class="battery-stat text-emerald"><i data-lucide="battery-charging"></i> <span id="nexon-battery-pct">82</span>%</span>
+                                <span class="divider">•</span>
+                                <span class="wifi-stat text-blue"><i data-lucide="wifi"></i> WiFi Connected</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button class="notif-btn" id="notif-toggle-btn">
+                        <i data-lucide="bell"></i>
+                        <span class="notif-badge" id="alert-badge-count">1</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- NOTIFICATION TRAY (DROPDOWN) -->
+            <div class="notif-tray" id="notif-tray">
+                <div class="notif-tray-header">
+                    <h3>Priority Alerts</h3>
+                    <button class="text-btn" id="clear-all-alerts">Dismiss All</button>
+                </div>
+                <div class="notif-list" id="notif-list-container">
+                    <!-- Notifications dynamically populated -->
+                </div>
+            </div>
+
+            <!-- PAGE VIEWS -->
+            <div class="page-view-container">
+                
+                <!-- 1. DASHBOARD PAGE -->
+                <div class="page-view active" id="page-dashboard">
+                    <!-- HEALTH SCORE & TRIP INFO -->
+                    <div class="dashboard-hero-grid">
+                        <!-- Vehicle Health Score Gauge -->
+                        <div class="card hero-card health-score-card">
+                            <div class="card-glow"></div>
+                            <div class="health-score-container">
+                                <div class="circular-progress-wrapper">
+                                    <svg class="progress-svg" viewBox="0 0 120 120">
+                                        <circle class="progress-bg-ring" cx="60" cy="60" r="52"></circle>
+                                        <circle class="progress-ring-fill" id="health-ring" cx="60" cy="60" r="52"></circle>
+                                    </svg>
+                                    <div class="score-display">
+                                        <span class="score-number" id="health-score-val">96</span>
+                                        <span class="score-total">/100</span>
+                                    </div>
+                                </div>
+                                <div class="health-status-desc">
+                                    <h3 id="health-status-title" class="text-emerald">Vehicle Operating Normally</h3>
+                                    <p id="health-status-sub">All Edge AI diagnostic layers report clean operational state.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Today's Trip Summary -->
+                        <div class="card hero-card trip-summary-card">
+                            <div class="card-glow"></div>
+                            <div class="card-header">
+                                <h3 class="card-title"><i data-lucide="navigation"></i> Today's Activity</h3>
+                                <span class="card-badge text-blue">Live Sync</span>
+                            </div>
+                            <div class="trip-metrics-grid">
+                                <div class="trip-metric">
+                                    <span class="metric-label">Distance</span>
+                                    <span class="metric-val" id="trip-distance">42.8 km</span>
+                                    <span class="metric-sub"><i data-lucide="arrow-up-right"></i> +12% vs yesterday</span>
+                                </div>
+                                <div class="trip-metric">
+                                    <span class="metric-label">Battery Used</span>
+                                    <span class="metric-val" id="trip-energy">18.5 kWh</span>
+                                    <span class="metric-sub"><i data-lucide="activity"></i> 2.4 kWh regeneration</span>
+                                </div>
+                                <div class="trip-metric">
+                                    <span class="metric-label">Engine Runtime</span>
+                                    <span class="metric-val" id="trip-runtime">1h 12m</span>
+                                    <span class="metric-sub"><i data-lucide="clock"></i> Continuous stream</span>
+                                </div>
+                                <div class="trip-metric">
+                                    <span class="metric-label">Average Speed</span>
+                                    <span class="metric-val" id="trip-speed">38 km/h</span>
+                                    <span class="metric-sub"><i data-lucide="gauge"></i> Max 72 km/h</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- LIVE SENSORS SECTION -->
+                    <div class="section-container">
+                        <div class="section-header">
+                            <h2 class="section-title">Telemetry Sensor Grid</h2>
+                            <span class="live-pulse"><span class="pulse-dot"></span> Streaming Real-Time</span>
+                        </div>
+                        <div class="sensor-grid" id="sensor-cards-container">
+                            <!-- Telemetry Cards populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- EDGE AI PIPELINE SECTION -->
+                    <div class="section-container">
+                        <div class="card edge-ai-card">
+                            <div class="card-glow"></div>
+                            <div class="edge-ai-header">
+                                <div class="edge-title-wrapper">
+                                    <h2 class="section-title"><i data-lucide="cpu" class="text-cyan"></i> Edge AI Processing Pipeline</h2>
+                                    <p class="section-subtitle">Local neural execution without cloud routing to preserve latency & security.</p>
+                                </div>
+                                <div class="edge-stats">
+                                    <div class="edge-stat-pill">
+                                        <span class="pill-label">Latency:</span>
+                                        <span class="pill-val text-cyan" id="edge-latency">12ms</span>
+                                    </div>
+                                    <div class="edge-stat-pill success">
+                                        <span class="pill-label">Offline Mode:</span>
+                                        <span class="pill-val text-emerald">Enabled</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Animated pipeline flow diagram -->
+                            <div class="pipeline-container">
+                                <div class="pipeline-node active" id="node-obd">
+                                    <div class="node-icon"><i data-lucide="cable"></i></div>
+                                    <span class="node-label">OBD-II Input</span>
+                                    <span class="node-state">Reading CAN Bus</span>
+                                </div>
+                                <div class="pipeline-arrow">
+                                    <svg viewBox="0 0 100 20" class="arrow-svg"><path d="M 0,10 Q 50,15 100,10" fill="none" stroke="rgba(34, 211, 238, 0.2)" stroke-width="2" id="path1"/><circle r="3" fill="#22D3EE" id="dot1"><animateMotion dur="2s" repeatCount="indefinite" path="M 0,10 Q 50,15 100,10" /></circle></svg>
+                                </div>
+                                <div class="pipeline-node" id="node-fusion">
+                                    <div class="node-icon"><i data-lucide="git-merge"></i></div>
+                                    <span class="node-label">Sensor Fusion</span>
+                                    <span class="node-state">Cross-Correlating</span>
+                                </div>
+                                <div class="pipeline-arrow">
+                                    <svg viewBox="0 0 100 20" class="arrow-svg"><path d="M 0,10 Q 50,15 100,10" fill="none" stroke="rgba(34, 211, 238, 0.2)" stroke-width="2" id="path2"/><circle r="3" fill="#22D3EE" id="dot2"><animateMotion dur="2s" repeatCount="indefinite" path="M 0,10 Q 50,15 100,10" begin="0.4s" /></circle></svg>
+                                </div>
+                                <div class="pipeline-node" id="node-filter">
+                                    <div class="node-icon"><i data-lucide="sliders"></i></div>
+                                    <span class="node-label">Noise Filtering</span>
+                                    <span class="node-state">Butterworth Filter</span>
+                                </div>
+                                <div class="pipeline-arrow">
+                                    <svg viewBox="0 0 100 20" class="arrow-svg"><path d="M 0,10 Q 50,15 100,10" fill="none" stroke="rgba(34, 211, 238, 0.2)" stroke-width="2" id="path3"/><circle r="3" fill="#22D3EE" id="dot3"><animateMotion dur="2s" repeatCount="indefinite" path="M 0,10 Q 50,15 100,10" begin="0.8s" /></circle></svg>
+                                </div>
+                                <div class="pipeline-node" id="node-tinyml">
+                                    <div class="node-icon"><i data-lucide="microchip"></i></div>
+                                    <span class="node-label">TinyML Engine</span>
+                                    <span class="node-state">Quantized CNN</span>
+                                </div>
+                                <div class="pipeline-arrow">
+                                    <svg viewBox="0 0 100 20" class="arrow-svg"><path d="M 0,10 Q 50,15 100,10" fill="none" stroke="rgba(34, 211, 238, 0.2)" stroke-width="2" id="path4"/><circle r="3" fill="#22D3EE" id="dot4"><animateMotion dur="2s" repeatCount="indefinite" path="M 0,10 Q 50,15 100,10" begin="1.2s" /></circle></svg>
+                                </div>
+                                <div class="pipeline-node" id="node-anomaly">
+                                    <div class="node-icon"><i data-lucide="shield-alert"></i></div>
+                                    <span class="node-label">Anomaly Detection</span>
+                                    <span class="node-state">Isolation Forest</span>
+                                </div>
+                                <div class="pipeline-arrow">
+                                    <svg viewBox="0 0 100 20" class="arrow-svg"><path d="M 0,10 Q 50,15 100,10" fill="none" stroke="rgba(34, 211, 238, 0.2)" stroke-width="2" id="path5"/><circle r="3" fill="#22D3EE" id="dot5"><animateMotion dur="2s" repeatCount="indefinite" path="M 0,10 Q 50,15 100,10" begin="1.6s" /></circle></svg>
+                                </div>
+                                <div class="pipeline-node" id="node-event">
+                                    <div class="node-icon"><i data-lucide="check-circle-2"></i></div>
+                                    <span class="node-label">Event Created</span>
+                                    <span class="node-state">Normal State Locked</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI INSIGHTS & PREDICTIVE MAINTENANCE -->
+                    <div class="dashboard-double-section">
+                        <!-- AI Insights Column -->
+                        <div class="insights-section">
+                            <div class="section-header">
+                                <h2 class="section-title"><i data-lucide="sparkles" class="text-orange"></i> Live AI Health Insights</h2>
+                            </div>
+                            <div class="insights-container" id="ai-insights-container">
+                                <!-- Cards populated dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Predictive Maintenance Column -->
+                        <div class="maintenance-section">
+                            <div class="section-header">
+                                <h2 class="section-title"><i data-lucide="hourglass" class="text-blue"></i> Predictive Maintenance Timeline</h2>
+                            </div>
+                            <div class="card timeline-card">
+                                <div class="card-glow"></div>
+                                <div class="timeline" id="maintenance-timeline">
+                                    <!-- Populated dynamically based on fault simulation or normal state -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ACTIVE DIAGNOSTIC CODES (DTC) -->
+                    <div class="section-container">
+                        <div class="section-header">
+                            <h2 class="section-title"><i data-lucide="alert-triangle" class="text-red"></i> OBD-II Diagnostic Trouble Codes (DTC)</h2>
+                            <span class="section-tag" id="active-dtc-count">0 active faults</span>
+                        </div>
+                        <div class="dtc-container" id="dtc-list-container">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. AGENTIC AI PAGE -->
+                <div class="page-view" id="page-agentic-ai">
+                    <div class="agentic-grid">
+                        <!-- Reasoning Graph Visualizer -->
+                        <div class="card reasoning-card">
+                            <div class="card-glow"></div>
+                            <div class="card-header">
+                                <h3 class="card-title"><i data-lucide="network"></i> Real-time Cognitive Inference Path</h3>
+                                <span class="card-badge text-cyan">Active Engine</span>
+                            </div>
+                            <p class="card-desc">DriveSense AI maps sensory raw data into structural memories to build counterfactual predictive timelines.</p>
+                            
+                            <div class="reasoning-graph">
+                                <div class="graph-node-column">
+                                    <div class="graph-node active" id="g-node-event">
+                                        <div class="g-node-icon"><i data-lucide="activity"></i></div>
+                                        <span class="g-node-label">Sensor Event</span>
+                                        <span class="g-node-sub">Live CAN metrics</span>
+                                    </div>
+                                    <div class="graph-node" id="g-node-memory">
+                                        <div class="g-node-icon"><i data-lucide="database"></i></div>
+                                        <span class="g-node-label">Memory</span>
+                                        <span class="g-node-sub">Vector recall</span>
+                                    </div>
+                                </div>
+
+                                <div class="graph-connector-col">
+                                    <svg class="conn-svg"><line x1="10" y1="25%" x2="90" y2="50%" stroke="rgba(34, 211, 238, 0.4)" stroke-width="2"/><line x1="10" y1="75%" x2="90" y2="50%" stroke="rgba(255, 255, 255, 0.1)" stroke-width="2"/></svg>
+                                </div>
+
+                                <div class="graph-node-column">
+                                    <div class="graph-node" id="g-node-history">
+                                        <div class="g-node-icon"><i data-lucide="history"></i></div>
+                                        <span class="g-node-label">Historical Data</span>
+                                        <span class="g-node-sub">12-month benchmarks</span>
+                                    </div>
+                                </div>
+
+                                <div class="graph-connector-col">
+                                    <svg class="conn-svg"><line x1="10" y1="50%" x2="90" y2="25%" stroke="rgba(255, 255, 255, 0.1)" stroke-width="2"/><line x1="10" y1="50%" x2="90" y2="75%" stroke="rgba(255, 255, 255, 0.1)" stroke-width="2"/></svg>
+                                </div>
+
+                                <div class="graph-node-column">
+                                    <div class="graph-node" id="g-node-prediction">
+                                        <div class="g-node-icon"><i data-lucide="trending-up"></i></div>
+                                        <span class="g-node-label">Prediction</span>
+                                        <span class="g-node-sub">Failure probability</span>
+                                    </div>
+                                    <div class="graph-node" id="g-node-reasoning">
+                                        <div class="g-node-icon"><i data-lucide="brain"></i></div>
+                                        <span class="g-node-label">Reasoning</span>
+                                        <span class="g-node-sub">Causal chains</span>
+                                    </div>
+                                </div>
+
+                                <div class="graph-connector-col">
+                                    <svg class="conn-svg"><line x1="10" y1="25%" x2="90" y2="50%" stroke="rgba(255, 255, 255, 0.1)" stroke-width="2"/><line x1="10" y1="75%" x2="90" y2="50%" stroke="rgba(255, 255, 255, 0.1)" stroke-width="2"/></svg>
+                                </div>
+
+                                <div class="graph-node-column">
+                                    <div class="graph-node" id="g-node-recommendation">
+                                        <div class="g-node-icon"><i data-lucide="check-square"></i></div>
+                                        <span class="g-node-label">Recommendation</span>
+                                        <span class="g-node-sub">Optimal mitigation</span>
+                                    </div>
+                                </div>
+
+                                <div class="graph-connector-col">
+                                    <svg class="conn-svg"><line x1="10" y1="50%" x2="90" y2="50%" stroke="rgba(255, 255, 255, 0.1)" stroke-width="2"/></svg>
+                                </div>
+
+                                <div class="graph-node-column">
+                                    <div class="graph-node" id="g-node-notification">
+                                        <div class="g-node-icon"><i data-lucide="message-square"></i></div>
+                                        <span class="g-node-label">Driver Alert</span>
+                                        <span class="g-node-sub">Notifying overlay</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Vector Memory Timeline -->
+                        <div class="card memory-timeline-card">
+                            <div class="card-glow"></div>
+                            <div class="card-header">
+                                <h3 class="card-title"><i data-lucide="hard-drive"></i> Long-Term Vector Memory</h3>
+                                <button class="text-btn"><i data-lucide="refresh-cw" size="14"></i> Sync</button>
+                            </div>
+                            <p class="card-desc">Historical anomalies indexed inside local engine vector database.</p>
+                            
+                            <div class="memory-timeline-list" id="memory-timeline-list">
+                                <div class="memory-item">
+                                    <div class="memory-time">Yesterday</div>
+                                    <div class="memory-content">
+                                        <h4>Battery voltage slightly low</h4>
+                                        <p>Detected drop to 12.1V during cold startup. Regained 13.9V under driving generator charge.</p>
+                                    </div>
+                                </div>
+                                <div class="memory-item">
+                                    <div class="memory-time">3 Days Ago</div>
+                                    <div class="memory-content">
+                                        <h4>Engine temperature spike</h4>
+                                        <p>Peak coolant temperature hit 94°C during uphill high-load climb. Fan activated immediately.</p>
+                                    </div>
+                                </div>
+                                <div class="memory-item">
+                                    <div class="memory-time">2 Weeks Ago</div>
+                                    <div class="memory-content">
+                                        <h4>Fuel efficiency dropped</h4>
+                                        <p>Efficiency decreased by 6.2% due to heavy traffic idling and stop-and-go patterns.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. TRIPS PAGE -->
+                <div class="page-view" id="page-trips">
+                    <div class="trips-filter-bar">
+                        <div class="filter-group">
+                            <button class="filter-pill active" data-period="daily">Daily Trends</button>
+                            <button class="filter-pill" data-period="weekly">Weekly Trends</button>
+                            <button class="filter-pill" data-period="monthly">Monthly Trends</button>
+                        </div>
+                        <div class="trips-summary-badge">
+                            <span>Total Simulated Logs: <strong>342 Trips</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="trips-charts-grid">
+                        <div class="card chart-card">
+                            <div class="card-glow"></div>
+                            <div class="card-header">
+                                <h3 class="card-title"><i data-lucide="zap" class="text-cyan"></i> Energy Consumption Efficiency (kWh/100km)</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="efficiencyChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="card chart-card">
+                            <div class="card-glow"></div>
+                            <div class="card-header">
+                                <h3 class="card-title"><i data-lucide="gauge" class="text-blue"></i> Speed & Engine RPM Average Profiles</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="speedRpmChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="card chart-card">
+                            <div class="card-glow"></div>
+                            <div class="card-header">
+                                <h3 class="card-title"><i data-lucide="thermometer" class="text-orange"></i> Temperature & Voltage Daily Variance</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="tempVoltChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="card chart-card">
+                            <div class="card-glow"></div>
+                            <div class="card-header">
+                                <h3 class="card-title"><i data-lucide="activity" class="text-emerald"></i> Regenerative Braking Daily Recovery</h3>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="regenChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. SERVICE PAGE -->
+                <div class="page-view" id="page-service">
+                    <div class="service-hero-grid">
+                        <!-- Upcoming Service Info -->
+                        <div class="card service-main-card">
+                            <div class="card-glow"></div>
+                            <div class="service-main-content">
+                                <div class="service-status-illustration">
+                                    <div class="cog-spinner">
+                                        <i data-lucide="settings" class="spin-cog-slow"></i>
+                                        <i data-lucide="wrench" class="wrench-overlay"></i>
+                                    </div>
+                                </div>
+                                <div class="service-status-details">
+                                    <span class="service-subtitle-label">RECOMMENDED SERVICE STATUS</span>
+                                    <h2 class="service-title-large" id="service-countdown-text">1200 km remaining</h2>
+                                    <p class="service-desc-text">Next general inspection covers suspension alignment, brake pad validation, and cabin filter updates.</p>
+                                    
+                                    <div class="price-estimate-tag">
+                                        <span class="price-lbl">Estimated Cost:</span>
+                                        <span class="price-val" id="service-price">₹4,500</span>
+                                    </div>
+                                    
+                                    <button class="btn btn-primary" id="book-service-btn">
+                                        <i data-lucide="calendar"></i> Book Authorized Service
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Diagnostics Summary & Checklist -->
+                        <div class="card service-checklist-card">
+                            <div class="card-glow"></div>
+                            <div class="card-header">
+                                <h3 class="card-title"><i data-lucide="check-square"></i> Pre-Inspection Checklist</h3>
+                                <span class="card-badge text-emerald">Passed</span>
+                            </div>
+                            <div class="checklist-list">
+                                <div class="checklist-item ok">
+                                    <i data-lucide="check-circle-2"></i>
+                                    <span>Brake Pad Depth Diagnostics (OK)</span>
+                                </div>
+                                <div class="checklist-item ok">
+                                    <i data-lucide="check-circle-2"></i>
+                                    <span>Tire Tread Wear Sensor Fusion (OK)</span>
+                                </div>
+                                <div class="checklist-item ok" id="chk-battery-status">
+                                    <i data-lucide="check-circle-2"></i>
+                                    <span>Battery Cell Degradation Index (OK)</span>
+                                </div>
+                                <div class="checklist-item ok" id="chk-coolant-status">
+                                    <i data-lucide="check-circle-2"></i>
+                                    <span>Coolant Viscosity & Temp Limits (OK)</span>
+                                </div>
+                                <div class="checklist-item ok" id="chk-vacuum-status">
+                                    <i data-lucide="check-circle-2"></i>
+                                    <span>Manifold Leak Air-Fuel Balance (OK)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Nearby Authorized Service Centers -->
+                    <div class="section-container">
+                        <div class="section-header">
+                            <h2 class="section-title"><i data-lucide="map-pin" class="text-orange"></i> Nearby Authorized Tata Service Centers</h2>
+                            <p class="section-subtitle">Displaying locations closest to current vehicle GPS coordinates.</p>
+                        </div>
+                        
+                        <div class="service-centers-grid">
+                            <div class="card service-center-card">
+                                <div class="card-glow"></div>
+                                <div class="center-card-header">
+                                    <h3 class="center-name">Kropex Motors Nexon Specialist</h3>
+                                    <span class="rating-badge"><i data-lucide="star"></i> 4.8</span>
+                                </div>
+                                <div class="center-details">
+                                    <p class="center-detail-line"><i data-lucide="map-pin"></i> 2.4 km away (Electronic City)</p>
+                                    <p class="center-detail-line"><i data-lucide="clock"></i> Open until 8:00 PM</p>
+                                </div>
+                                <button class="btn btn-secondary btn-sm select-center-btn" data-center="Kropex Motors">Select Location</button>
+                            </div>
+
+                            <div class="card service-center-card">
+                                <div class="card-glow"></div>
+                                <div class="center-card-header">
+                                    <h3 class="center-name">Prerna Tata Service Workshop</h3>
+                                    <span class="rating-badge"><i data-lucide="star"></i> 4.6</span>
+                                </div>
+                                <div class="center-details">
+                                    <p class="center-detail-line"><i data-lucide="map-pin"></i> 4.1 km away (HSR Layout)</p>
+                                    <p class="center-detail-line"><i data-lucide="clock"></i> Open until 7:30 PM</p>
+                                </div>
+                                <button class="btn btn-secondary btn-sm select-center-btn" data-center="Prerna Tata">Select Location</button>
+                            </div>
+
+                            <div class="card service-center-card">
+                                <div class="card-glow"></div>
+                                <div class="center-card-header">
+                                    <h3 class="center-name">Adishakti EV Tech Center</h3>
+                                    <span class="rating-badge"><i data-lucide="star"></i> 4.9</span>
+                                </div>
+                                <div class="center-details">
+                                    <p class="center-detail-line"><i data-lucide="map-pin"></i> 5.8 km away (Sarjapur Road)</p>
+                                    <p class="center-detail-line"><i data-lucide="clock"></i> Open until 9:00 PM</p>
+                                </div>
+                                <button class="btn btn-secondary btn-sm select-center-btn" data-center="Adishakti EV Tech">Select Location</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. SETTINGS PAGE -->
+                <div class="page-view" id="page-settings">
+                    <div class="settings-grid">
+                        <div class="card settings-card">
+                            <div class="card-glow"></div>
+                            <div class="card-header">
+                                <h3 class="card-title"><i data-lucide="sliders"></i> Hardware & OBD Toggles</h3>
+                            </div>
+                            <div class="settings-list">
+                                <div class="settings-row">
+                                    <div class="settings-text">
+                                        <span class="settings-lbl">Offline Edge ML Processing</span>
+                                        <span class="settings-desc">Run predictions locally on machine learning chips instead of sync-to-cloud.</span>
+                                    </div>
+                                    <label class="switch-toggle">
+                                        <input type="checkbox" id="setting-offline" checked>
+                                        <span class="switch-slider"></span>
+                                    </label>
+                                </div>
+                                <div class="settings-row">
+                                    <div class="settings-text">
+                                        <span class="settings-lbl">OBD-II Bluetooth Link Auto-connect</span>
+                                        <span class="settings-desc">Automatically pairs with ELM327 BLE dongle when cabin ignition key turns on.</span>
+                                    </div>
+                                    <label class="switch-toggle">
+                                        <input type="checkbox" id="setting-autoconnect" checked>
+                                        <span class="switch-slider"></span>
+                                    </label>
+                                </div>
+                                <div class="settings-row">
+                                    <div class="settings-text">
+                                        <span class="settings-lbl">AI Diagnostic Sensitivity</span>
+                                        <span class="settings-desc">Adjust threshold levels for vibration/voltage anomaly detection.</span>
+                                    </div>
+                                    <select class="select-dropdown" id="setting-sensitivity">
+                                        <option value="low">Standard (Recommended)</option>
+                                        <option value="medium">Adaptive Dynamic</option>
+                                        <option value="high">High Precision (Dev Mode)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card settings-card">
+                            <div class="card-glow"></div>
+                            <div class="card-header">
+                                <h3 class="card-title"><i data-lucide="user"></i> Assistant & Privacy</h3>
+                            </div>
+                            <div class="settings-list">
+                                <div class="settings-row">
+                                    <div class="settings-text">
+                                        <span class="settings-lbl">Voice AI Language Engine</span>
+                                        <span class="settings-desc">Selected linguistic profile for local voice speech-to-text response synthesis.</span>
+                                    </div>
+                                    <select class="select-dropdown">
+                                        <option>English (US) - Neural Male</option>
+                                        <option>English (IN) - Neural Female</option>
+                                        <option>Hindi (IN) - Neural Female</option>
+                                    </select>
+                                </div>
+                                <div class="settings-row">
+                                    <div class="settings-text">
+                                        <span class="settings-lbl">Premium Dark Glassmorphism UI</span>
+                                        <span class="settings-desc">Toggles futuristic overlay styles and particle rendering in browser.</span>
+                                    </div>
+                                    <label class="switch-toggle">
+                                        <input type="checkbox" id="setting-darktheme" checked>
+                                        <span class="switch-slider"></span>
+                                    </label>
+                                </div>
+                                <div class="settings-row">
+                                    <div class="settings-text">
+                                        <span class="settings-lbl">Anonymized Telemetry Sharing</span>
+                                        <span class="settings-desc">Allow sharing of non-identifying wear logs to Tata Nexon fleet ML training.</span>
+                                    </div>
+                                    <label class="switch-toggle">
+                                        <input type="checkbox" id="setting-telemetry" checked>
+                                        <span class="switch-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- FLOATING VEHICLE FAULT SIMULATOR (PRESENTATION CONTROL) -->
+    <div class="simulator-drawer collapsed" id="simulator-panel">
+        <button class="simulator-toggle-btn" id="simulator-toggle-btn">
+            <i data-lucide="sliders-horizontal"></i>
+            <span>Fault Simulator Panel</span>
+            <i data-lucide="chevron-up" id="sim-chevron"></i>
+        </button>
+        <div class="simulator-content">
+            <p class="sim-desc">Simulate anomalies to test telemetry logic, AI insights, warnings, and conversational responses instantly.</p>
+            
+            <div class="sim-btn-grid">
+                <button class="sim-btn" data-fault="battery">
+                    <span class="sim-btn-icon text-orange"><i data-lucide="battery-warning"></i></span>
+                    <span class="sim-btn-label">Battery Voltage Drop</span>
+                </button>
+                <button class="sim-btn" data-fault="coolant">
+                    <span class="sim-btn-icon text-red"><i data-lucide="thermometer"></i></span>
+                    <span class="sim-btn-label">Coolant Temperature Spike</span>
+                </button>
+                <button class="sim-btn" data-fault="engine_mount">
+                    <span class="sim-btn-icon text-orange"><i data-lucide="vibrate"></i></span>
+                    <span class="sim-btn-label">Engine Mount Wear</span>
+                </button>
+                <button class="sim-btn" data-fault="alternator">
+                    <span class="sim-btn-icon text-yellow"><i data-lucide="zap"></i></span>
+                    <span class="sim-btn-label">Alternator Voltage Fluctuation</span>
+                </button>
+                <button class="sim-btn" data-fault="misfire">
+                    <span class="sim-btn-icon text-red"><i data-lucide="flame"></i></span>
+                    <span class="sim-btn-label">Engine Cylinder Misfire</span>
+                </button>
+                <button class="sim-btn" data-fault="vacuum_leak">
+                    <span class="sim-btn-icon text-red"><i data-lucide="wind"></i></span>
+                    <span class="sim-btn-label">Vacuum Leak (P0171)</span>
+                </button>
+            </div>
+            
+            <button class="sim-reset-btn" id="sim-reset-btn">
+                <i data-lucide="refresh-cw"></i> Reset Vehicle State to Normal
+            </button>
+        </div>
+    </div>
+
+    <!-- FLOATING VOICE ASSISTANT WIDGET -->
+    <div class="voice-ai-widget" id="voice-widget">
+        <!-- Floating Mic Button -->
+        <button class="voice-mic-trigger" id="voice-trigger">
+            <div class="mic-ripple"></div>
+            <i data-lucide="mic" id="voice-icon-indicator"></i>
+        </button>
+
+        <!-- Conversational Chat Panel -->
+        <div class="voice-chat-panel" id="voice-chat-panel">
+            <div class="voice-chat-header">
+                <div class="voice-bot-avatar">
+                    <i data-lucide="sparkles"></i>
+                </div>
+                <div class="voice-header-txt">
+                    <h4>DriveSense Conversational AI</h4>
+                    <span class="voice-status">Listening for input...</span>
+                </div>
+                <button class="voice-close-btn" id="voice-close-btn">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <!-- Chat history body -->
+            <div class="voice-chat-body" id="voice-chat-body">
+                <div class="chat-msg bot">
+                    <p>Hello! I am your onboard DriveSense AI. Ask me anything about your Nexon's live diagnostics or performance logs.</p>
+                </div>
+            </div>
+
+            <!-- Quick queries chips -->
+            <div class="voice-quick-chips" id="voice-quick-chips">
+                <button class="quick-chip-btn" data-query="How is my battery holding up?">Battery Health?</button>
+                <button class="quick-chip-btn" data-query="Why is my engine light on?">Engine Light?</button>
+                <button class="quick-chip-btn" data-query="What does DTC code P0171 mean?">DTC P0171?</button>
+                <button class="quick-chip-btn" data-query="Is the vehicle safe to drive right now?">Safe to drive?</button>
+            </div>
+
+            <!-- Chat input bar -->
+            <div class="voice-chat-input-bar">
+                <input type="text" id="voice-chat-input" placeholder="Type or tap quick queries..." autocomplete="off">
+                <button id="voice-send-btn"><i data-lucide="send"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DIAGNOSTIC EXPLANATION MODAL (DTC MODAL) -->
+    <div class="modal-backdrop" id="dtc-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-header-title">
+                    <span class="modal-severity-badge" id="modal-dtc-severity">Medium</span>
+                    <h3 id="modal-dtc-title">P0171 - System Too Lean</h3>
+                </div>
+                <button class="modal-close" id="modal-dtc-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-grid">
+                    <div class="modal-section-box">
+                        <h4>Diagnostic Description</h4>
+                        <p id="modal-dtc-desc">The fuel system is delivery-deprived or drawing excessive air. The sensor fusion reports lean levels below engine combustion safety ratings.</p>
+                    </div>
+                    <div class="modal-section-box">
+                        <h4>Possible Causes</h4>
+                        <ul id="modal-dtc-causes">
+                            <li>Vacuum line leaks</li>
+                            <li>Faulty/dirty Mass Air Flow (MAF) sensor</li>
+                            <li>Clogged fuel injectors</li>
+                            <li>Faulty oxygen sensor</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="modal-meta-row">
+                    <div class="meta-item">
+                        <span class="meta-lbl">Estimated Repair Cost</span>
+                        <span class="meta-val text-blue" id="modal-dtc-cost">₹3,200 - ₹5,500</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-lbl">Can Continue Driving?</span>
+                        <span class="meta-val" id="modal-dtc-driving">YES</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-lbl">Inference Confidence</span>
+                        <span class="meta-val text-emerald" id="modal-dtc-confidence">94%</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="modal-close-action-btn">Close Details</button>
+                <button class="btn btn-primary" id="modal-book-action-btn"><i data-lucide="wrench"></i> Schedule Inspection</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOOKING SUCCESS TOAST / MODAL -->
+    <div class="toast-popup" id="booking-toast">
+        <div class="toast-content">
+            <i data-lucide="check-circle" class="text-emerald"></i>
+            <div class="toast-txt">
+                <h4>Inspection Scheduled!</h4>
+                <p>Tata Service Center notified. Reservation reference sent to registered phone.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core App JS logic -->
+    <script src="app.js"></script>
+</body>
+</html>
